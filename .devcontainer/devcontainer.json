@@ -1,0 +1,59 @@
+{
+    "name": "ESP-IDF Development",
+    "image": "espressif/idf:latest",
+
+    // Mount the workspace into the container at the standard devcontainer location.
+    "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/${localWorkspaceFolderBasename},type=bind,consistency=cached",
+    "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+
+    // Pass through all USB devices so that flashing and monitoring work.
+    // This requires the devcontainer to run with elevated privileges.
+    // On Linux the host user should be in the 'dialout' (or 'plugdev') group.
+    // On Windows/macOS with Docker Desktop the USB passthrough is handled by
+    // the Docker Desktop VM; usbipd-win is the recommended approach on Windows.
+    "runArgs": ["--privileged", "--device=/dev/bus/usb"],
+
+    // Keep the IDF_PATH environment variable that the base image sets, and
+    // add the IDF tools to PATH so every terminal is immediately usable.
+    "remoteEnv": {
+        "IDF_PATH": "/opt/esp/idf",
+        "PATH": "/opt/esp/idf/tools:${containerEnv:PATH}"
+    },
+
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                // Official Espressif IDF extension – provides build, flash,
+                // monitor, component manager, and JTAG debug support.
+                "espressif.esp-idf-extension",
+
+                // General quality-of-life extensions for C/C++ development.
+                "ms-vscode.cpptools",
+                "ms-vscode.cpptools-extension-pack",
+                "ms-vscode.cmake-tools"
+            ],
+            "settings": {
+                // Point the IDF extension at the copy of IDF that ships inside
+                // the espressif/idf image so it does not try to download its own.
+                "idf.espIdfPath": "/opt/esp/idf",
+                "idf.customExtraPaths": "/opt/esp/idf/tools",
+                "idf.toolsPath": "/opt/esp/tools",
+                "idf.gitPath": "/usr/bin/git",
+
+                // The IDF extension manages its own Python virtualenv; point it
+                // at the Python that the base image provides.
+                "idf.pythonBinPath": "/opt/esp/idf/tools/idf-python-env/bin/python",
+
+                // Use the IDF CMake integration rather than the generic one.
+                "cmake.configureOnOpen": false,
+
+                "C_Cpp.intelliSenseEngine": "default",
+                "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json"
+            }
+        }
+    },
+
+    // Run the IDF export script on container start so the environment is fully
+    // initialised in every new terminal without any manual steps.
+    "postStartCommand": ". /opt/esp/idf/export.sh"
+}

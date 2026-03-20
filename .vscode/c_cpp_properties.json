@@ -1,0 +1,29 @@
+{
+    "configurations": [
+        {
+            "name": "ESP-IDF",
+            "includePath": [
+                "${workspaceFolder}/components/**",
+                "${workspaceFolder}/build/config",
+                "/opt/esp/idf/components/**",
+                "/opt/esp/idf/components/esp_common/include",
+                "/opt/esp/idf/components/esp_system/include",
+                "/opt/esp/idf/components/freertos/include",
+                "/opt/esp/idf/components/driver/include",
+                "/opt/esp/idf/components/esp_lcd/include",
+                "/opt/esp/idf/components/hal/include",
+                "/opt/esp/idf/components/soc/include",
+                "/opt/esp/idf/components/esp_rom/include"
+            ],
+            "defines": [
+                "ESP32",
+                "IDF_TARGET_ESP32"
+            ],
+            "compilerPath": "/opt/esp/tools/xtensa-esp32-elf/esp-12.2.0_20230208/xtensa-esp32-elf/bin/xtensa-esp32-elf-gcc",
+            "cStandard": "c99",
+            "cppStandard": "c++11",
+            "intelliSenseMode": "gcc-x64"
+        }
+    ],
+    "version": 4
+}
