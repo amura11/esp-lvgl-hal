@@ -1,5 +1,7 @@
 #include <stdbool.h>
-#include "driver_internal.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "elh_driver_internal.h"
 
 #define IS_DELAY(x) ((x & DELAY_FLAG) == DELAY_FLAG)
 #define IS_COMMAND(x) ((x & 0b11000000) == 0)
@@ -9,7 +11,7 @@
 #define GET_DELAY_VALUE(b1, b2) (uint16_t)(((((uint32_t)b1) & 0x0F) << 8) | (((uint32_t)b2) & 0xFF))
 #define GET_PARAM_INDEX(header, index_low) (uint16_t)((((uint32_t)((header) & 0x3F)) << 8) | (((uint32_t)(index_low)) & 0xFF))
 
-esp_err_t eld_execute_command_script(const eld_display_driver_t *driver, const uint8_t *script, const uint8_t *parameters, size_t parameters_length)
+esp_err_t elh_execute_command_script(const elh_driver_t *driver, const uint8_t *script, const uint8_t *parameters, size_t parameters_length)
 {
     esp_err_t result = ESP_OK;
     uint8_t length = script[0];
@@ -32,14 +34,14 @@ esp_err_t eld_execute_command_script(const eld_display_driver_t *driver, const u
             data_length = GET_DATA_LENGTH(header);
 
             // Send command
-            result = driver->transport->send_command(driver, command);
+            result = driver->transport->send_command(driver->transport, command);
 
             // Send data
             if (data_length > 0 && result == ESP_OK)
             {
                 // ESP_LOGD(TAG, "Sending data of length %d", data_length);
 
-                result = driver->transport->send_data(driver, &script[script_index], data_length);
+                result = driver->transport->send_data(driver->transport, &script[script_index], data_length);
 
                 script_index += data_length;
             }
@@ -57,14 +59,14 @@ esp_err_t eld_execute_command_script(const eld_display_driver_t *driver, const u
             // ESP_LOGD(TAG, "PARAMS: command=0x%X, index=%d, size=%d", command, param_index, param_size);
 
             // Send command
-            result = driver->transport->send_command(driver, command);
+            result = driver->transport->send_command(driver->transport, command);
 
             // Send data
             if (param_size > 0 && result == ESP_OK)
             {
                 // ESP_LOGD(TAG, "Sending data from params[%d], length %d", param_index, param_size);
 
-                result = driver->transport->send_data(driver, &parameters[param_index], param_size);
+                result = driver->transport->send_data(driver->transport, &parameters[param_index], param_size);
             }
         }
         else if (IS_DELAY(header))

@@ -1,18 +1,18 @@
-#include "transports/spi_transport.h"
+#include "transports/elh_spi_transport.h"
 
 typedef enum
 {
     MODE_COMMAND = 0,
     MODE_DATA = 1
-} eld_spi_dc_mode_t;
+} elh_spi_dc_mode_t;
 
 typedef struct
 {
-    eld_spi_dc_mode_t mode_value;
+    elh_spi_dc_mode_t mode_value;
     gpio_num_t mode_pin;
 } transaction_user_data_t;
 
-esp_err_t screen_spi_transport_create(const eld_spi_transport_config_t *config, eld_spi_transport_t *transport)
+esp_err_t elh_spi_transport_create(const elh_spi_transport_config_t *config, elh_spi_transport_t *transport)
 {
     if (config == NULL || transport == NULL)
     {
@@ -21,7 +21,7 @@ esp_err_t screen_spi_transport_create(const eld_spi_transport_config_t *config, 
 
     esp_err_t result;
 
-    memset(transport, 0, sizeof(eld_spi_transport_t));
+    memset(transport, 0, sizeof(elh_spi_transport_t));
 
     spi_bus_config_t bus_config = {
         .miso_io_num = config->miso_pin,
@@ -96,9 +96,9 @@ static void post_transfer_callback(spi_transaction_t *transaction)
     }
 }
 
-static esp_err_t send_command(const eld_transport_t *transport, uint8_t command)
+static esp_err_t send_command(const elh_transport_t *transport, uint8_t command)
 {
-    eld_spi_transport_t *spi_transport = (eld_spi_transport_t *)transport;
+    elh_spi_transport_t *spi_transport = (elh_spi_transport_t *)transport;
 
     transaction_user_data_t *user_data = malloc(sizeof(transaction_user_data_t));
     if (user_data == NULL)
@@ -125,9 +125,9 @@ static esp_err_t send_command(const eld_transport_t *transport, uint8_t command)
     return result;
 }
 
-static esp_err_t send_data(const eld_transport_t *transport, const uint8_t *data, size_t data_length)
+static esp_err_t send_data(const elh_transport_t *transport, const uint8_t *data, size_t data_length)
 {
-    eld_spi_transport_t *spi_transport = (eld_spi_transport_t *)transport;
+    elh_spi_transport_t *spi_transport = (elh_spi_transport_t *)transport;
 
     transaction_user_data_t *user_data = malloc(sizeof(transaction_user_data_t));
     if (user_data == NULL)

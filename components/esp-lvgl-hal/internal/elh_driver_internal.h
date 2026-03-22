@@ -1,6 +1,6 @@
 #pragma once
 
-#include "driver.h"
+#include "elh_driver.h"
 
 #define PARAMETERS_FLAG 0b01000000
 #define DELAY_FLAG 0b10000000
@@ -63,4 +63,4 @@
     (((uint16_t)(index)) & 0x00FF), \
     size
 
-esp_err_t eld_execute_command_script(const eld_display_driver_t *driver, const uint8_t *script, const uint8_t *parameters, size_t parameters_length);
+esp_err_t elh_execute_command_script(const elh_driver_t *driver, const uint8_t *script, const uint8_t *parameters, size_t parameters_length);

@@ -1,9 +1,16 @@
 #pragma once
 
-typedef enum screen_st7735_color_order_t {
-    RGB = 0x00,
-    BGR = 0x08
-} screen_st7735_color_order_t;
+typedef enum elh_st7735_color_order_t {
+    ELH_ST7735_RGB = 0x00,
+    ELH_ST7735_BGR = 0x08
+} elh_st7735_color_order_t;
+
+typedef enum {
+    ELH_ST7735_ROTATION_0   = 0xC0,  // MY | MX
+    ELH_ST7735_ROTATION_90  = 0x60,  // MX | MV
+    ELH_ST7735_ROTATION_180 = 0x00,  // (no mirror bits)
+    ELH_ST7735_ROTATION_270 = 0xA0,  // MY | MV
+} elh_st7735_rotation_t;
 
 // Commands
 #define ST7735_NOP     0x00
