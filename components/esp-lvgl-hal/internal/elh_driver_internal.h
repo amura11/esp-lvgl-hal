@@ -53,7 +53,7 @@
         COMMAND_8, COMMAND_7, COMMAND_6, COMMAND_5, COMMAND_4, COMMAND_3, \
         COMMAND_2, COMMAND_1, COMMAND_0)(__VA_ARGS__)
 
-#define SCRIPT_LENGTH(x) (x)
+#define SCRIPT_END 0xFF
 #define COMMAND(...) COMMAND_DISPATCH(__VA_ARGS__)
 #define DELAY(length) (DELAY_FLAG | ((((uint16_t)length) & 0x0F00) >> 8)), (((uint16_t)length) & 0x00FF)
 

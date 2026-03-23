@@ -14,16 +14,21 @@
 esp_err_t elh_execute_command_script(const elh_driver_t *driver, const uint8_t *script, const uint8_t *parameters, size_t parameters_length)
 {
     esp_err_t result = ESP_OK;
-    uint8_t length = script[0];
-    size_t script_index = 1;
+    size_t script_index = 0;
     uint8_t header;
     uint8_t command;
     uint8_t data_length;
     uint16_t delay;
 
-    while (length > 0 && result == ESP_OK)
+    while (result == ESP_OK)
     {
         header = script[script_index++];
+
+        if (header == SCRIPT_END)
+        {
+            break;
+        }
+
         command = script[script_index++]; // Index will always be at the data or the start of the next block
 
         if (IS_COMMAND(header))
@@ -77,8 +82,6 @@ esp_err_t elh_execute_command_script(const elh_driver_t *driver, const uint8_t *
 
             vTaskDelay(pdMS_TO_TICKS(delay));
         }
-
-        length--;
     }
 
     return result;

@@ -22,8 +22,6 @@ typedef struct
 #define PARAM_RASET_SIZE   sizeof(((init_params_t *)0)->raset)
 
 static const uint8_t init_script[] = {
-    SCRIPT_LENGTH(25),
-
     COMMAND(ST7735_SWRESET), // Software reset
     DELAY(150),
     COMMAND(ST7735_SLPOUT), // Out of sleep mode
@@ -49,6 +47,7 @@ static const uint8_t init_script[] = {
     DELAY(10),
     COMMAND(ST7735_DISPON),
     DELAY(100),
+    SCRIPT_END,
 };
 
 // --- Forward declarations ---
@@ -157,9 +156,10 @@ static esp_err_t set_window(const elh_driver_t *base_driver, uint16_t column_sta
     uint8_t script[] = {
         COMMAND(ST7735_CASET, U16_U8_HI(column_start), U16_U8_LO(column_start), U16_U8_HI(column_end), U16_U8_LO(column_end)),
         COMMAND(ST7735_RASET, U16_U8_HI(row_start), U16_U8_LO(row_start), U16_U8_HI(row_end), U16_U8_LO(row_end)),
+        SCRIPT_END,
     };
 
-    return screen_driver_execute_script(base_driver->transport, script, NULL, 0);
+    return elh_execute_command_script(base_driver, script, NULL, 0);
 }
 
 static esp_err_t write_pixels(const elh_driver_t *driver, const void *pixel_data, size_t data_length_bytes)
