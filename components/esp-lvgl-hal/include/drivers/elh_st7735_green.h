@@ -17,6 +17,8 @@ typedef struct elh_st7735_green_config_t
     uint16_t width;
     uint16_t height;
     uint8_t rotation;
+    uint16_t x_offset;
+    uint16_t y_offset;
     elh_color_order_t color_order;
     elh_color_format_t color_format;
     gpio_num_t reset_pin;
@@ -27,6 +29,8 @@ typedef struct elh_st7735_green_driver_t
 {
     elh_driver_t base;
     gpio_num_t reset_pin;
+    uint16_t x_offset;
+    uint16_t y_offset;
 } elh_st7735_green_driver_t;
 
 

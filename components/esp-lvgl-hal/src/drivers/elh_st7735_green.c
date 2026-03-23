@@ -10,10 +10,16 @@
 typedef struct
 {
     uint8_t madctl;
+    uint8_t caset[4];
+    uint8_t raset[4];
 } __attribute__((packed)) init_params_t;
 
 #define PARAM_MADCTL_INDEX offsetof(init_params_t, madctl)
-#define PARAM_MADCTL_SIZE sizeof(((init_params_t *)0)->madctl)
+#define PARAM_MADCTL_SIZE  sizeof(((init_params_t *)0)->madctl)
+#define PARAM_CASET_INDEX  offsetof(init_params_t, caset)
+#define PARAM_CASET_SIZE   sizeof(((init_params_t *)0)->caset)
+#define PARAM_RASET_INDEX  offsetof(init_params_t, raset)
+#define PARAM_RASET_SIZE   sizeof(((init_params_t *)0)->raset)
 
 static const uint8_t init_script[] = {
     SCRIPT_LENGTH(25),
@@ -35,8 +41,8 @@ static const uint8_t init_script[] = {
     COMMAND(ST7735_INVOFF),                                       // Don't invert display
     PARAMS(ST7735_MADCTL, PARAM_MADCTL_INDEX, PARAM_MADCTL_SIZE), // Get the MADCTL value from the parameters
     COMMAND(ST7735_COLMOD, 0x05),                                 // Color mode: [16-bit Color]
-    COMMAND(ST7735_CASET, 0x00, 0x00, 0x00, 0x7F),                // Column address set: [2| x-start = 0, 2|x-end = 127]
-    COMMAND(ST7735_RASET, 0x00, 0x00, 0x00, 0x7F),                // Row address set: [2| x-start = 0, 2|x-end = 159]
+    PARAMS(ST7735_CASET, PARAM_CASET_INDEX, PARAM_CASET_SIZE),     // Column address set: full screen width (with offset)
+    PARAMS(ST7735_RASET, PARAM_RASET_INDEX, PARAM_RASET_SIZE),     // Row address set: full screen height (with offset)
     COMMAND(ST7735_GMCTRP1, 0x02, 0x1c, 0x07, 0x12, 0x37, 0x32, 0x29, 0x2d, 0x29, 0x25, 0x2B, 0x39, 0x00, 0x01, 0x03, 0x10),
     COMMAND(ST7735_GMCTRN1, 0x03, 0x1d, 0x07, 0x06, 0x2E, 0x2C, 0x29, 0x2D, 0x2E, 0x2E, 0x37, 0x3F, 0x00, 0x00, 0x02, 0x10),
     COMMAND(ST7735_NORON),
@@ -52,7 +58,7 @@ static esp_err_t set_rotation(const elh_driver_t *driver, uint8_t rotation);
 static esp_err_t set_window(const elh_driver_t *driver, uint16_t column_start, uint16_t row_start, uint16_t column_end, uint16_t row_end);
 static esp_err_t write_pixels(const elh_driver_t *driver, const void *pixel_data, size_t data_length_bytes);
 static esp_err_t map_color_order(elh_color_order_t generic_order, elh_st7735_color_order_t *st7735_order);
-static esp_err_t map_rotation(elh_rotation_t generic_rotation, elh_st7735_rotation_t *st7735_rotation);
+static esp_err_t map_rotation(elh_rotation_t generic_rotation, elh_st7735_rotation_t *st7735_rotation); 
 
 // --- Public Methods ---
 esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config, const elh_spi_transport_t *transport, elh_st7735_green_driver_t *driver)
@@ -76,6 +82,8 @@ esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config
     driver->base.transport = &transport->base;
 
     driver->reset_pin = config->reset_pin;
+    driver->x_offset = config->x_offset;
+    driver->y_offset = config->y_offset;
 
     return ESP_OK;
 }
@@ -94,9 +102,19 @@ static esp_err_t initialize(const elh_driver_t *driver)
     elh_st7735_rotation_t rotation;
     RETURN_IF_ERROR(map_rotation(driver->rotation, &rotation));
 
+    const elh_st7735_green_driver_t *st7735_driver = (const elh_st7735_green_driver_t *)driver;
+    bool mv_active = driver->rotation == ELH_ROTATION_90 || driver->rotation == ELH_ROTATION_270;
+    uint16_t col_offset = mv_active ? st7735_driver->y_offset : st7735_driver->x_offset;
+    uint16_t row_offset = mv_active ? st7735_driver->x_offset : st7735_driver->y_offset;
+    uint16_t col_end = col_offset + (mv_active ? driver->screen_height : driver->screen_width) - 1;
+    uint16_t row_end = row_offset + (mv_active ? driver->screen_width : driver->screen_height) - 1;
+
     init_params_t parameters = {
-        .madctl = rotation | color_order};
-        
+        .madctl = rotation | color_order,
+        .caset  = { U16_U8_HI(col_offset), U16_U8_LO(col_offset), U16_U8_HI(col_end), U16_U8_LO(col_end) },
+        .raset  = { U16_U8_HI(row_offset), U16_U8_LO(row_offset), U16_U8_HI(row_end), U16_U8_LO(row_end) },
+    };
+
     RETURN_IF_ERROR(reset(driver));
     RETURN_IF_ERROR(elh_execute_command_script(driver->transport, init_script, &parameters, sizeof(parameters)));
 
@@ -121,14 +139,27 @@ static esp_err_t reset(const elh_driver_t *base_driver)
     return ESP_OK;
 }
 
-static esp_err_t set_window(const elh_driver_t *driver, uint16_t column_start, uint16_t row_start, uint16_t column_end, uint16_t row_end)
+static esp_err_t set_window(const elh_driver_t *base_driver, uint16_t column_start, uint16_t row_start, uint16_t column_end, uint16_t row_end)
 {
+    const elh_st7735_green_driver_t *driver = (const elh_st7735_green_driver_t *)base_driver;
+
+    // When the MV bit is set (90° and 270°), the ST7735 swaps column and row
+    // address axes in memory, so the offsets must be swapped to match.
+    bool mv_active = base_driver->rotation == ELH_ROTATION_90 || base_driver->rotation == ELH_ROTATION_270;
+    uint16_t col_offset = mv_active ? driver->y_offset : driver->x_offset;
+    uint16_t row_offset = mv_active ? driver->x_offset : driver->y_offset;
+
+    column_start += col_offset;
+    column_end   += col_offset;
+    row_start    += row_offset;
+    row_end      += row_offset;
+
     uint8_t script[] = {
         COMMAND(ST7735_CASET, U16_U8_HI(column_start), U16_U8_LO(column_start), U16_U8_HI(column_end), U16_U8_LO(column_end)),
         COMMAND(ST7735_RASET, U16_U8_HI(row_start), U16_U8_LO(row_start), U16_U8_HI(row_end), U16_U8_LO(row_end)),
     };
 
-    return screen_driver_execute_script(driver->transport, script, NULL, 0);
+    return screen_driver_execute_script(base_driver->transport, script, NULL, 0);
 }
 
 static esp_err_t write_pixels(const elh_driver_t *driver, const void *pixel_data, size_t data_length_bytes)
