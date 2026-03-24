@@ -1,4 +1,5 @@
 #include "transports/elh_spi_transport.h"
+#include "utils/flow.h"
 
 typedef enum
 {
@@ -12,14 +13,19 @@ typedef struct
     gpio_num_t mode_pin;
 } transaction_user_data_t;
 
+// --- Forward declarations ---
+static void pre_transfer_callback(spi_transaction_t *transaction);
+static void post_transfer_callback(spi_transaction_t *transaction);
+static esp_err_t send_command(const elh_transport_t *transport, uint8_t command);
+static esp_err_t send_data(const elh_transport_t *transport, const uint8_t *data, size_t data_length);
+
+// --- Public Methods ---
 esp_err_t elh_spi_transport_create(const elh_spi_transport_config_t *config, elh_spi_transport_t *transport)
 {
     if (config == NULL || transport == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
-
-    esp_err_t result;
 
     memset(transport, 0, sizeof(elh_spi_transport_t));
 
@@ -32,7 +38,7 @@ esp_err_t elh_spi_transport_create(const elh_spi_transport_config_t *config, elh
     };
 
     spi_device_interface_config_t device_config = {
-        .clock_speed_hz = 40 * 1000 * 1000,
+        .clock_speed_hz = config->clock_speed_hz,
         .mode = 0,
         .spics_io_num = config->select_pin,
         .queue_size = 7,
@@ -47,36 +53,26 @@ esp_err_t elh_spi_transport_create(const elh_spi_transport_config_t *config, elh
     };
 
     // Setup the non-SPI GPIOs
-    if ((result = gpio_config(&io_conf)) != ESP_OK)
-    {
-        return result;
-    }
+    RETURN_IF_ERROR(gpio_config(&io_conf));
 
     // Setup the SPI bus
-    if ((result = spi_bus_initialize(config->spi_host, &bus_config, SPI_DMA_CH_AUTO)) != ESP_OK)
-    {
-        return result;
-    }
-
-    spi_device_handle_t *device_handle = calloc(1, sizeof(spi_device_handle_t));
+    RETURN_IF_ERROR(spi_bus_initialize(config->spi_host, &bus_config, SPI_DMA_CH_AUTO));
 
     // Configure the bus to have the device
-    if ((result = spi_bus_add_device(config->spi_host, &device_config, device_handle)) != ESP_OK)
-    {
-        free(device_handle);
-        return result;
-    }
+    spi_device_handle_t device_handle;
+    RETURN_IF_ERROR(spi_bus_add_device(config->spi_host, &device_config, &device_handle));
 
     // Configure the transport struct
-    transport->base->send_command = send_command;
-    transport->base->send_data = send_data;
+    transport->base.send_command = send_command;
+    transport->base.send_data = send_data;
     transport->device_handle = device_handle;
     transport->mode_pin = config->mode_pin;
     transport->select_pin = config->select_pin;
 
-    return result;
+    return ESP_OK;
 }
 
+// --- Internal Methods ---
 static void pre_transfer_callback(spi_transaction_t *transaction)
 {
     transaction_user_data_t *data = (transaction_user_data_t *)transaction->user;

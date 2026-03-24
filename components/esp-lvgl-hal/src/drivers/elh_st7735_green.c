@@ -1,5 +1,6 @@
 #include "transports/elh_spi_transport.h"
 #include "elh_driver_internal.h"
+#include "drivers/elh_st7735_common.h"
 #include "drivers/elh_st7735_green.h"
 #include "esp_err.h"
 #include "utils/flow.h"
@@ -60,7 +61,7 @@ static esp_err_t map_color_order(elh_color_order_t generic_order, elh_st7735_col
 static esp_err_t map_rotation(elh_rotation_t generic_rotation, elh_st7735_rotation_t *st7735_rotation); 
 
 // --- Public Methods ---
-esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config, const elh_spi_transport_t *transport, elh_st7735_green_driver_t *driver)
+esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config, const elh_transport_t *transport, elh_st7735_green_driver_t *driver)
 {
     if (config == NULL || transport == NULL || driver == NULL)
     {
@@ -78,7 +79,7 @@ esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config
     driver->base.write_pixels = write_pixels;
     driver->base.screen_width = config->width;
     driver->base.screen_height = config->height;
-    driver->base.transport = &transport->base;
+    driver->base.transport = transport;
 
     driver->reset_pin = config->reset_pin;
     driver->x_offset = config->x_offset;
@@ -115,7 +116,7 @@ static esp_err_t initialize(const elh_driver_t *driver)
     };
 
     RETURN_IF_ERROR(reset(driver));
-    RETURN_IF_ERROR(elh_execute_command_script(driver->transport, init_script, &parameters, sizeof(parameters)));
+    RETURN_IF_ERROR(elh_execute_command_script(driver, init_script, &parameters, sizeof(parameters)));
 
     return ESP_OK;
 }
@@ -153,13 +154,17 @@ static esp_err_t set_window(const elh_driver_t *base_driver, uint16_t column_sta
     row_start    += row_offset;
     row_end      += row_offset;
 
-    uint8_t script[] = {
-        COMMAND(ST7735_CASET, U16_U8_HI(column_start), U16_U8_LO(column_start), U16_U8_HI(column_end), U16_U8_LO(column_end)),
-        COMMAND(ST7735_RASET, U16_U8_HI(row_start), U16_U8_LO(row_start), U16_U8_HI(row_end), U16_U8_LO(row_end)),
-        SCRIPT_END,
-    };
+    const elh_transport_t *transport = base_driver->transport;
 
-    return elh_execute_command_script(base_driver, script, NULL, 0);
+    uint8_t caset[] = { U16_U8_HI(column_start), U16_U8_LO(column_start), U16_U8_HI(column_end), U16_U8_LO(column_end) };
+    uint8_t raset[] = { U16_U8_HI(row_start),    U16_U8_LO(row_start),    U16_U8_HI(row_end),    U16_U8_LO(row_end)    };
+
+    RETURN_IF_ERROR(transport->send_command(transport, ST7735_CASET));
+    RETURN_IF_ERROR(transport->send_data(transport, caset, sizeof(caset)));
+    RETURN_IF_ERROR(transport->send_command(transport, ST7735_RASET));
+    RETURN_IF_ERROR(transport->send_data(transport, raset, sizeof(raset)));
+
+    return ESP_OK;
 }
 
 static esp_err_t write_pixels(const elh_driver_t *driver, const void *pixel_data, size_t data_length_bytes)

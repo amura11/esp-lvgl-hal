@@ -1,7 +1,6 @@
 #pragma once
 
-#include "elh_driver_internal.h"
-#include "drivers/elh_st7735_common.h"
+#include "elh_driver.h"
 
 typedef enum
 {
@@ -16,12 +15,12 @@ typedef struct elh_st7735_green_config_t
 {
     uint16_t width;
     uint16_t height;
-    uint8_t rotation;
     uint16_t x_offset;
     uint16_t y_offset;
+    gpio_num_t reset_pin;
     elh_color_order_t color_order;
     elh_color_format_t color_format;
-    gpio_num_t reset_pin;
+    elh_rotation_t rotation;
     elh_st7735_green_variant_t variant;
 } elh_st7735_green_config_t;
 
@@ -34,4 +33,4 @@ typedef struct elh_st7735_green_driver_t
 } elh_st7735_green_driver_t;
 
 
-esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config, const elh_spi_transport_t *transport, elh_st7735_green_driver_t *driver);
+esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config, const elh_transport_t *transport, elh_st7735_green_driver_t *driver);

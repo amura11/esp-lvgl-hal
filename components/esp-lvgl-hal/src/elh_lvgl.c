@@ -1,6 +1,7 @@
 #include "elh_lvgl.h"
 #include "elh_driver.h"
 #include <stdlib.h>
+#include "utils/flow.h"
 
 /**
  * Convert driver color format to LVGL color format
@@ -41,7 +42,7 @@ static void elh_display_flush_cb(lv_display_t *display, const lv_area_t *area, u
 
     if (driver->set_window)
     {
-        driver->set_window(driver, area->x1, area->y1, area->x2, area->y2);
+         driver->set_window(driver, area->x1, area->y1, area->x2, area->y2);
     }
 
     uint16_t width = area->x2 - area->x1 + 1;
@@ -75,7 +76,7 @@ esp_err_t elh_create_display(const elh_driver_t *driver, lv_display_t **out_disp
     lv_color_format_t color_format = elh_driver_color_format_to_lv(driver->color_format);
     lv_display_set_color_format(display, color_format);
 
-    uint32_t buffer_size = (uint32_t)driver->screen_width * driver->screen_height * lv_color_format_get_size(color_format);
+    uint32_t buffer_size = ((uint32_t)driver->screen_width * driver->screen_height * lv_color_format_get_size(color_format)) / 10;
     uint8_t *buffer = malloc(buffer_size);
     if (!buffer)
     {
@@ -86,7 +87,7 @@ esp_err_t elh_create_display(const elh_driver_t *driver, lv_display_t **out_disp
     lv_display_set_buffers(display, buffer, NULL, buffer_size, LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_cb(display, elh_display_flush_cb);
     // Store driver pointer as user data for use in flush callback
-    lv_display_set_user_data(display, driver);
+    lv_display_set_user_data(display, (void *)(uintptr_t)driver);
     lv_display_set_default(display);
 
     *out_display = display;
