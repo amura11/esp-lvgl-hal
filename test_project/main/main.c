@@ -18,12 +18,12 @@
 static const char *TAG = "test_app";
 
 // --- Pin definitions (adjust to your wiring) ---
-#define PIN_MISO    GPIO_NUM_19
-#define PIN_MOSI    GPIO_NUM_23
-#define PIN_CLOCK   GPIO_NUM_18
-#define PIN_CS      GPIO_NUM_5
-#define PIN_DC      GPIO_NUM_2
-#define PIN_RESET   GPIO_NUM_4
+#define PIN_MISO    GPIO_NUM_NC
+#define PIN_MOSI    GPIO_NUM_22
+#define PIN_CLOCK   GPIO_NUM_23
+#define PIN_CS      GPIO_NUM_21
+#define PIN_DC      GPIO_NUM_1
+#define PIN_RESET   GPIO_NUM_3
 
 // --- Screen dimensions (128x160 typical ST7735) ---
 #define SCREEN_W    128

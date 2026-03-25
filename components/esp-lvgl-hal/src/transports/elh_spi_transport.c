@@ -1,5 +1,6 @@
 #include "transports/elh_spi_transport.h"
 #include "utils/flow.h"
+#include <string.h>
 
 typedef enum
 {
@@ -17,7 +18,7 @@ typedef struct
 static void pre_transfer_callback(spi_transaction_t *transaction);
 static void post_transfer_callback(spi_transaction_t *transaction);
 static esp_err_t send_command(const elh_transport_t *transport, uint8_t command);
-static esp_err_t send_data(const elh_transport_t *transport, const uint8_t *data, size_t data_length);
+static esp_err_t send_data(const elh_transport_t *transport, const void *data, size_t data_length);
 
 // --- Public Methods ---
 esp_err_t elh_spi_transport_create(const elh_spi_transport_config_t *config, elh_spi_transport_t *transport)
@@ -121,7 +122,7 @@ static esp_err_t send_command(const elh_transport_t *transport, uint8_t command)
     return result;
 }
 
-static esp_err_t send_data(const elh_transport_t *transport, const uint8_t *data, size_t data_length)
+static esp_err_t send_data(const elh_transport_t *transport, const void *data, size_t data_length)
 {
     elh_spi_transport_t *spi_transport = (elh_spi_transport_t *)transport;
 

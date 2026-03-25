@@ -23,14 +23,11 @@
     "customizations": {
         "vscode": {
             "extensions": [
-                // Official Espressif IDF extension – provides build, flash,
-                // monitor, component manager, and JTAG debug support.
                 "espressif.esp-idf-extension",
-
-                // General quality-of-life extensions for C/C++ development.
                 "ms-vscode.cpptools",
                 "ms-vscode.cpptools-extension-pack",
-                "ms-vscode.cmake-tools"
+                "ms-vscode.cmake-tools",
+                "Anthropic.claude-code"
             ],
             "settings": {
                 // Point the IDF extension at the copy of IDF that ships inside

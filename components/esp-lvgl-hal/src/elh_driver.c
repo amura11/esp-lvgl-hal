@@ -11,8 +11,9 @@
 #define GET_DELAY_VALUE(b1, b2) (uint16_t)(((((uint32_t)b1) & 0x0F) << 8) | (((uint32_t)b2) & 0xFF))
 #define GET_PARAM_INDEX(header, index_low) (uint16_t)((((uint32_t)((header) & 0x3F)) << 8) | (((uint32_t)(index_low)) & 0xFF))
 
-esp_err_t elh_execute_command_script(const elh_driver_t *driver, const uint8_t *script, const uint8_t *parameters, size_t parameters_length)
+esp_err_t elh_execute_command_script(const elh_driver_t *driver, const uint8_t *script, const void *parameters, size_t parameters_length)
 {
+    const uint8_t *param_bytes = (const uint8_t *)parameters;
     esp_err_t result = ESP_OK;
     size_t script_index = 0;
     uint8_t header;
@@ -71,7 +72,7 @@ esp_err_t elh_execute_command_script(const elh_driver_t *driver, const uint8_t *
             {
                 // ESP_LOGD(TAG, "Sending data from params[%d], length %d", param_index, param_size);
 
-                result = driver->transport->send_data(driver->transport, &parameters[param_index], param_size);
+                result = driver->transport->send_data(driver->transport, &param_bytes[param_index], param_size);
             }
         }
         else if (IS_DELAY(header))

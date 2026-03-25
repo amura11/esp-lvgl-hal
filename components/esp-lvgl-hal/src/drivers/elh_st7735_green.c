@@ -4,6 +4,9 @@
 #include "drivers/elh_st7735_green.h"
 #include "esp_err.h"
 #include "utils/flow.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include <string.h>
 
 #define U16_U8_HI(i) ((uint8_t)((uint16_t)i >> 8))
 #define U16_U8_LO(i) ((uint8_t)i)
@@ -170,6 +173,26 @@ static esp_err_t set_window(const elh_driver_t *base_driver, uint16_t column_sta
 static esp_err_t write_pixels(const elh_driver_t *driver, const void *pixel_data, size_t data_length_bytes)
 {
     return driver->transport->send_data(driver->transport, pixel_data, data_length_bytes);
+}
+
+static esp_err_t set_rotation(const elh_driver_t *driver, uint8_t rotation)
+{
+    if (driver == NULL)
+    {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    elh_st7735_color_order_t color_order;
+    RETURN_IF_ERROR(map_color_order(driver->color_order, &color_order));
+
+    elh_st7735_rotation_t st7735_rotation;
+    RETURN_IF_ERROR(map_rotation((elh_rotation_t)rotation, &st7735_rotation));
+
+    uint8_t madctl = (uint8_t)st7735_rotation | (uint8_t)color_order;
+    RETURN_IF_ERROR(driver->transport->send_command(driver->transport, ST7735_MADCTL));
+    RETURN_IF_ERROR(driver->transport->send_data(driver->transport, &madctl, 1));
+
+    return ESP_OK;
 }
 
 static esp_err_t map_color_order(elh_color_order_t generic_order, elh_st7735_color_order_t *st7735_order)

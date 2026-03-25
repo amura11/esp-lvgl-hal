@@ -63,4 +63,4 @@
     (((uint16_t)(index)) & 0x00FF), \
     size
 
-esp_err_t elh_execute_command_script(const elh_driver_t *driver, const uint8_t *script, const uint8_t *parameters, size_t parameters_length);
+esp_err_t elh_execute_command_script(const elh_driver_t *driver, const uint8_t *script, const void *parameters, size_t parameters_length);
