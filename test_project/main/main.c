@@ -19,11 +19,11 @@ static const char *TAG = "test_app";
 
 // --- Pin definitions (adjust to your wiring) ---
 #define PIN_MISO    GPIO_NUM_NC
-#define PIN_MOSI    GPIO_NUM_22
-#define PIN_CLOCK   GPIO_NUM_23
-#define PIN_CS      GPIO_NUM_21
-#define PIN_DC      GPIO_NUM_1
-#define PIN_RESET   GPIO_NUM_3
+#define PIN_MOSI    GPIO_NUM_26
+#define PIN_CLOCK   GPIO_NUM_25
+#define PIN_CS      GPIO_NUM_12
+#define PIN_DC      GPIO_NUM_27
+#define PIN_RESET   GPIO_NUM_14
 
 // --- Screen dimensions (128x160 typical ST7735) ---
 #define SCREEN_W    128
@@ -71,15 +71,15 @@ void app_main(void)
     // 1. Create SPI transport
     elh_spi_transport_t spi_transport;
     elh_spi_transport_config_t spi_config = {
-        .miso_pin      = PIN_MISO,
-        .mosi_pin      = PIN_MOSI,
-        .clock_pin     = PIN_CLOCK,
-        .select_pin    = PIN_CS,
-        .mode_pin      = PIN_DC,
-        .reset_pin     = PIN_RESET,
-        .spi_host      = SPI2_HOST,
+        .miso_pin       = PIN_MISO,
+        .mosi_pin       = PIN_MOSI,
+        .clock_pin      = PIN_CLOCK,
+        .select_pin     = PIN_CS,
+        .mode_pin       = PIN_DC,
+        .spi_host       = SPI2_HOST,
         .clock_speed_hz = 26 * 1000 * 1000,
     };
+
 
     ret = elh_spi_transport_create(&spi_config, &spi_transport);
     if (ret != ESP_OK) {
@@ -95,11 +95,11 @@ void app_main(void)
         .height       = SCREEN_H,
         .x_offset     = 0,
         .y_offset     = 0,
-        .reset_pin    = PIN_RESET,
         .color_order  = SCREEN_COLOR_ORDER_BGR,
         .color_format = SCREEN_COLOR_FORMAT_RGB565,
         .rotation     = ELH_ROTATION_0,
         .variant      = DEFAULT,
+        .reset_pin     = PIN_RESET,
     };
 
     ret = elh_st7735_green_create_driver(&driver_config, &spi_transport.base, &st7735_driver);

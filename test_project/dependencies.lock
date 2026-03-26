@@ -1,4 +1,14 @@
 dependencies:
+  esp-lvgl-hal:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: lvgl/lvgl
+      version: ^9.*
+    source:
+      path: /workspaces/esp-lvgl-hal
+      type: local
+    version: 1.0.0
   idf:
     source:
       type: idf
@@ -11,8 +21,9 @@ dependencies:
       type: service
     version: 9.5.0
 direct_dependencies:
+- esp-lvgl-hal
 - idf
 - lvgl/lvgl
-manifest_hash: 27d81866d03db892b09f620d943b5df97be5bc0d5660d4ab578982db77a867b3
+manifest_hash: c515ba123889a20ba1d40ebb603a885f7971c8e9d813867038700dc44ccb6afe
 target: esp32
 version: 2.0.0

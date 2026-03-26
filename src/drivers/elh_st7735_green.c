@@ -64,7 +64,7 @@ static esp_err_t map_color_order(elh_color_order_t generic_order, elh_st7735_col
 static esp_err_t map_rotation(elh_rotation_t generic_rotation, elh_st7735_rotation_t *st7735_rotation); 
 
 // --- Public Methods ---
-esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config, const elh_transport_t *transport, elh_st7735_green_driver_t *driver)
+esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config, elh_transport_t *transport, elh_st7735_green_driver_t *driver)
 {
     if (config == NULL || transport == NULL || driver == NULL)
     {
@@ -72,6 +72,13 @@ esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config
     }
 
     memset(driver, 0, sizeof(elh_st7735_green_driver_t));
+
+    gpio_config_t io_conf = {
+        .pin_bit_mask = (1ULL << config->reset_pin),
+        .mode = GPIO_MODE_OUTPUT,
+        .pull_up_en = true,
+    };
+    RETURN_IF_ERROR(gpio_config(&io_conf));
 
     driver->base.color_format = config->color_format;
     driver->base.color_order = config->color_order;

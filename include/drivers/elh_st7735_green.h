@@ -33,4 +33,4 @@ typedef struct elh_st7735_green_driver_t
 } elh_st7735_green_driver_t;
 
 
-esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config, const elh_transport_t *transport, elh_st7735_green_driver_t *driver);
+esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config, elh_transport_t *transport, elh_st7735_green_driver_t *driver);

@@ -77,6 +77,17 @@ esp_err_t elh_create_display(const elh_driver_t *driver, lv_display_t **out_disp
     lv_display_set_color_format(display, color_format);
 
     uint32_t buffer_size = ((uint32_t)driver->screen_width * driver->screen_height * lv_color_format_get_size(color_format)) / 10;
+
+    if (driver->transport->bind != NULL)
+    {
+        esp_err_t bind_result = driver->transport->bind(driver->transport, buffer_size);
+        if (bind_result != ESP_OK)
+        {
+            lv_display_delete(display);
+            return bind_result;
+        }
+    }
+
     uint8_t *buffer = malloc(buffer_size);
     if (!buffer)
     {

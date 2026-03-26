@@ -50,6 +50,9 @@
         }
     },
 
+    // Install udev so the ESP-IDF extension can enumerate serial ports via udevadm.
+    "postCreateCommand": "apt-get update && apt-get install -y --no-install-recommends udev",
+
     // Run the IDF export script on container start so the environment is fully
     // initialised in every new terminal without any manual steps.
     "postStartCommand": ". /opt/esp/idf/export.sh"

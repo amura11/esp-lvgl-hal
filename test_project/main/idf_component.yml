@@ -1,0 +1,5 @@
+dependencies:
+  esp-lvgl-hal:
+    path: "../../"
+  idf: ">=5.0"
+  lvgl/lvgl: ^9.*

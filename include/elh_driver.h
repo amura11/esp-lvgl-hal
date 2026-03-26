@@ -39,7 +39,7 @@ typedef struct elh_driver_t {
 
     esp_err_t (*write_pixels)(const struct elh_driver_t *driver, const void *pixel_data, size_t data_length);
 
-    const elh_transport_t *transport;
+    elh_transport_t *transport;
     uint16_t screen_width;
     uint16_t screen_height;
     elh_color_order_t color_order;
