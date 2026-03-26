@@ -82,6 +82,7 @@ esp_err_t elh_st7735_green_create_driver(const elh_st7735_green_config_t *config
 
     driver->base.color_format = config->color_format;
     driver->base.color_order = config->color_order;
+    driver->base.rotation = config->rotation;
     driver->base.initialize = initialize;
     driver->base.reset = reset;
     driver->base.set_rotation = set_rotation;
@@ -177,8 +178,9 @@ static esp_err_t set_window(const elh_driver_t *base_driver, uint16_t column_sta
     return ESP_OK;
 }
 
-static esp_err_t write_pixels(const elh_driver_t *driver, const void *pixel_data, size_t data_length_bytes)
+ static esp_err_t write_pixels(const elh_driver_t *driver, const void *pixel_data, size_t data_length_bytes)
 {
+    RETURN_IF_ERROR(driver->transport->send_command(driver->transport, ST7735_RAMWR));
     return driver->transport->send_data(driver->transport, pixel_data, data_length_bytes);
 }
 

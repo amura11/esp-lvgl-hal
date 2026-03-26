@@ -117,8 +117,9 @@ static esp_err_t send_command(const elh_transport_t *transport, uint8_t command)
 
     spi_transaction_t transaction = {0};
     transaction.user = (void *)&user_data;
+    transaction.flags = SPI_TRANS_USE_TXDATA;
     transaction.length = 8;
-    transaction.tx_buffer = &command;
+    transaction.tx_data[0] = command;
 
     return spi_device_polling_transmit(spi_transport->device_handle, &transaction);
 }

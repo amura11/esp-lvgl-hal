@@ -19,15 +19,16 @@ static const char *TAG = "test_app";
 
 // --- Pin definitions (adjust to your wiring) ---
 #define PIN_MISO    GPIO_NUM_NC
-#define PIN_MOSI    GPIO_NUM_26
 #define PIN_CLOCK   GPIO_NUM_25
-#define PIN_CS      GPIO_NUM_12
-#define PIN_DC      GPIO_NUM_27
+#define PIN_MOSI    GPIO_NUM_26
+#define PIN_MODE    GPIO_NUM_27
+#define PIN_SELECT  GPIO_NUM_12
 #define PIN_RESET   GPIO_NUM_14
+
 
 // --- Screen dimensions (128x160 typical ST7735) ---
 #define SCREEN_W    128
-#define SCREEN_H    160
+#define SCREEN_H    128
 
 static void build_ui(void)
 {
@@ -66,24 +67,23 @@ static void build_ui(void)
 
 void app_main(void)
 {
-    esp_err_t ret;
+    esp_err_t result;
 
     // 1. Create SPI transport
     elh_spi_transport_t spi_transport;
     elh_spi_transport_config_t spi_config = {
-        .miso_pin       = PIN_MISO,
-        .mosi_pin       = PIN_MOSI,
-        .clock_pin      = PIN_CLOCK,
-        .select_pin     = PIN_CS,
-        .mode_pin       = PIN_DC,
-        .spi_host       = SPI2_HOST,
+        .miso_pin      = PIN_MISO,
+        .clock_pin     = PIN_CLOCK,
+        .mosi_pin      = PIN_MOSI,
+        .mode_pin      = PIN_MODE,
+        .select_pin    = PIN_SELECT,
+        .spi_host      = SPI2_HOST,
         .clock_speed_hz = 26 * 1000 * 1000,
     };
 
-
-    ret = elh_spi_transport_create(&spi_config, &spi_transport);
-    if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "SPI transport create failed: %s", esp_err_to_name(ret));
+    result = elh_spi_transport_create(&spi_config, &spi_transport);
+    if (result != ESP_OK) {
+        ESP_LOGE(TAG, "SPI transport create failed: %s", esp_err_to_name(result));
         return;
     }
     ESP_LOGI(TAG, "SPI transport created");
@@ -94,38 +94,26 @@ void app_main(void)
         .width        = SCREEN_W,
         .height       = SCREEN_H,
         .x_offset     = 0,
-        .y_offset     = 0,
+        .y_offset     = 4,
         .color_order  = SCREEN_COLOR_ORDER_BGR,
         .color_format = SCREEN_COLOR_FORMAT_RGB565,
-        .rotation     = ELH_ROTATION_0,
+        .rotation     = ELH_ROTATION_90,
         .variant      = DEFAULT,
-        .reset_pin     = PIN_RESET,
+        .reset_pin    = GPIO_NUM_14
     };
 
-    ret = elh_st7735_green_create_driver(&driver_config, &spi_transport.base, &st7735_driver);
-    if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "Driver create failed: %s", esp_err_to_name(ret));
+    result = elh_st7735_green_create_driver(&driver_config, &spi_transport.base, &st7735_driver);
+    if (result != ESP_OK) {
+        ESP_LOGE(TAG, "Driver create failed: %s", esp_err_to_name(result));
         return;
     }
     ESP_LOGI(TAG, "ST7735 driver created");
 
-    // 3. Initialize the display hardware
-    ret = st7735_driver.base.initialize(&st7735_driver.base);
-    if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "Display initialize failed: %s", esp_err_to_name(ret));
-        return;
-    }
-    ESP_LOGI(TAG, "Display initialized");
-
-    // 4. Initialize LVGL
-    lv_init();
-    ESP_LOGI(TAG, "LVGL initialized");
-
     // 5. Create LVGL display backed by our driver
     lv_display_t *display = NULL;
-    ret = elh_create_display(&st7735_driver.base, &display);
-    if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "elh_create_display failed: %s", esp_err_to_name(ret));
+    result = elh_create_display(&st7735_driver.base, &display);
+    if (result != ESP_OK) {
+        ESP_LOGE(TAG, "elh_create_display failed: %s", esp_err_to_name(result));
         return;
     }
     ESP_LOGI(TAG, "LVGL display created (%dx%d)", SCREEN_W, SCREEN_H);
